@@ -24,21 +24,10 @@ jobs:
         with:
           node-version: "24"
 
-      # 无密钥也能跑：脚本套件是确定性的，用它生成一个可点开的演示站点。
-      - name: Run deterministic suite
+      - name: 跑确定性套件（无需任何密钥）
         run: npm run demo
 
-      # 若配置了模型密钥，顺带把真实 Agent 的回归也跑一遍（可选）。
-      - name: Run real-agent suite (optional)
-        if: ${{ secrets.DEEPSEEK_API_KEY != '' }}
-        continue-on-error: true
-        env:
-          REGRESS_LLM_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          REGRESS_LLM_BASE_URL: https://api.deepseek.com/v1
-          REGRESS_LLM_MODEL: deepseek-chat
-        run: node src/cli.ts run --suite refund-llm --version ci --no-gate
-
-      - name: Build static reports
+      - name: 生成静态站点
         run: node src/cli.ts report
 
       - uses: actions/upload-pages-artifact@v3
