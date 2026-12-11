@@ -32,6 +32,8 @@ echo   密码  ：粘贴你的 GitHub Personal Access Token（输入时不显示
 echo.
 echo   如果提示代理连不上，说明你的代理软件没开；本脚本不强制走代理。
 echo.
+set GIT_TERMINAL_PROMPT=1
+set GCM_INTERACTIVE=Never
 git -c credential.helper= push -u origin main
 if errorlevel 1 (
     echo.
