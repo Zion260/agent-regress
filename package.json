@@ -1,0 +1,19 @@
+{
+  "name": "agent-regress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent 回归测试平台：以基线与门禁为核心的 Agent CI 质量闸",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node src/cli.ts demo",
+    "serve": "node src/cli.ts serve",
+    "run": "node src/cli.ts run",
+    "export": "node src/cli.ts export",
+    "status": "node src/cli.ts status",
+    "test": "node --test --test-isolation=none tests/*.test.ts"
+  },
+  "license": "Apache-2.0"
+}

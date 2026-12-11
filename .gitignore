@@ -1,0 +1,18 @@
+# 运行数据与产物
+data/
+reports/
+*.log
+
+# 接入真实 Agent 时用的本地数据库副本
+.retrograph/
+
+# 埋 bug 演练用的被测 Agent 副本
+.drill/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 依赖（本项目零运行时依赖，一般不会有）
+node_modules/

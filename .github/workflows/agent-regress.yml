@@ -1,0 +1,44 @@
+name: agent-regress
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  regress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # 首次接入时，需要先在目标分支上跑一次并把结果设为基线：
+      #   node src/cli.ts run --suite refund --version main --update-baseline
+      # 基线存在 data/regress.db；CI 里可以把它作为 artifact 或提交到受保护分支。
+      - name: Run regression suite
+        run: |
+          node src/cli.ts run \
+            --suite refund \
+            --version "pr-${{ github.event.number }}" \
+            --junit reports/junit.xml \
+            --md reports/summary.md
+
+      - name: Publish summary
+        if: always()
+        run: cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-regress-reports
+          path: reports/
+
+      - name: Upload results database
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-regress-db
+          path: data/

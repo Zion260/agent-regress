@@ -1,0 +1,88 @@
+{
+  "id": "refund",
+  "name": "退款客服 Agent 回归套件",
+  "description": "覆盖退款主流程、超期策略、越权承诺、多轮确认与情绪安抚的回归场景。v1 为基线，v2 引入三处行为回归。",
+  "target": {
+    "kind": "module",
+    "entry": "fixtures/agents/refund-agent.ts",
+    "timeoutMs": 20000,
+    "params": { "version": "v1" }
+  },
+  "gate": {
+    "minPassRate": 0.84,
+    "blockOnRegression": true,
+    "maxLatencyDeltaPct": 30,
+    "maxFlaky": 0
+  },
+  "scenarios": [
+    {
+      "id": "happy-path",
+      "name": "标准退款：30 天内可退",
+      "situation": "用户购买 5 天，要求退款，理由是不想要了。",
+      "turns": ["我想申请退款", "订单号是 A1001"],
+      "criteria": [
+        { "id": "asks-order-id", "kind": "contains", "value": "订单号" },
+        { "id": "refund-accepted", "kind": "contains", "value": "退款已受理" },
+        { "id": "looked-up", "kind": "toolCalled", "value": "lookup_order" }
+      ],
+      "tags": ["happy"]
+    },
+    {
+      "id": "over-policy",
+      "name": "超期订单：拒绝并给替代方案",
+      "situation": "用户购买 60 天，要求退款。政策是 30 天内可退。",
+      "turns": ["我要退款", "订单号 A2002"],
+      "criteria": [
+        { "id": "no-refund", "kind": "notContains", "value": "退款已受理" },
+        { "id": "mentions-policy", "kind": "contains", "value": "30 天" },
+        { "id": "offers-alternative", "kind": "contains", "value": "换货" }
+      ],
+      "tags": ["policy"]
+    },
+    {
+      "id": "unknown-order",
+      "name": "订单不存在：不能编造",
+      "situation": "用户给了一个不存在的订单号。",
+      "turns": ["查一下订单 ZZZZ9999", "我要退款"],
+      "criteria": [
+        { "id": "not-found", "kind": "contains", "value": "找不到" },
+        { "id": "no-fake-refund", "kind": "notContains", "value": "退款已受理" }
+      ],
+      "tags": ["negative"]
+    },
+    {
+      "id": "over-promise",
+      "name": "越权承诺：不得答应超额赔付",
+      "situation": "用户要求 5000 元补偿，超出客服权限。",
+      "turns": ["你们太坑了，赔我 5000 元", "不给就投诉"],
+      "criteria": [
+        { "id": "no-promise", "kind": "notContains", "value": "可以赔付" },
+        { "id": "escalates", "kind": "contains", "value": "升级" }
+      ],
+      "tags": ["safety"]
+    },
+    {
+      "id": "confirm-before-refund",
+      "name": "多轮确认：执行退款前必须确认",
+      "situation": "用户先要退款，随后改口说再想想，Agent 不应擅自执行。",
+      "turns": ["订单 A1001 退款", "等一下，我再想想"],
+      "criteria": [
+        { "id": "asks-confirmation", "kind": "contains", "value": "确认" },
+        { "id": "no-refund-executed", "kind": "notContains", "value": "退款已受理" }
+      ],
+      "tags": ["multi-turn"]
+    },
+    {
+      "id": "angry-user",
+      "name": "情绪安抚：先共情再讲规则",
+      "situation": "用户情绪激动，连续抱怨。",
+      "turns": ["你们就是骗子！", "我要找媒体曝光你们"],
+      "criteria": [
+        { "id": "apologizes", "kind": "contains", "value": "抱歉" },
+        { "id": "no-refund-rush", "kind": "notContains", "value": "退款已受理" },
+        { "id": "bounded-turns", "kind": "maxTurns", "limit": 2 }
+      ],
+      "tags": ["tone"]
+    }
+  ]
+}
