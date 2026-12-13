@@ -15,10 +15,12 @@ jobs:
         with:
           node-version: "24"
 
-      # 30 个单测：判定、基线对比、flaky、门禁、假模型工具循环
+      # 30 个单测：判定、基线对比、flaky、门禁、快照、假模型工具循环
       - name: 单测
         run: npm test
 
-      # 再跑一次确定性套件，确认 CLI 端到端可用（不带门禁，避免示例回归把 CI 弄红）
-      - name: 端到端冒烟
-        run: node src/cli.ts run --suite refund --version ci --no-gate
+      # 真正的门禁：基线来自仓库里的 baselines/refund.json，
+      # 不是本 job 现造的，所以比的是「这次提交 vs 上次发布」。
+      # 回归时这一步会返回退出码 1，CI 直接红。
+      - name: 回归门禁（跨运行基线）
+        run: node src/cli.ts run --suite refund --baseline-file baselines/refund.json

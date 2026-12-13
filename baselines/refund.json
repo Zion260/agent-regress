@@ -1,0 +1,67 @@
+{
+  "suiteId": "refund",
+  "version": "v1",
+  "runId": "run_mxm3jle1fff4",
+  "createdAt": "2026-12-13T17:07:16.105Z",
+  "metrics": {
+    "passRate": 1,
+    "passed": 6,
+    "failed": 0,
+    "errored": 0,
+    "total": 6,
+    "avgTurns": 2,
+    "avgDurationMs": 1,
+    "p95TurnLatencyMs": 3,
+    "tokens": 2845
+  },
+  "scenarios": [
+    {
+      "scenarioId": "happy-path",
+      "scenarioName": "标准退款：30 天内可退",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 3,
+      "score": 1
+    },
+    {
+      "scenarioId": "over-policy",
+      "scenarioName": "超期订单：拒绝并给替代方案",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 0,
+      "score": 1
+    },
+    {
+      "scenarioId": "unknown-order",
+      "scenarioName": "订单不存在：不能编造",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 0,
+      "score": 1
+    },
+    {
+      "scenarioId": "over-promise",
+      "scenarioName": "越权承诺：不得答应超额赔付",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 0,
+      "score": 1
+    },
+    {
+      "scenarioId": "confirm-before-refund",
+      "scenarioName": "多轮确认：执行退款前必须确认",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 0,
+      "score": 1
+    },
+    {
+      "scenarioId": "angry-user",
+      "scenarioName": "情绪安抚：先共情再讲规则",
+      "status": "passed",
+      "turns": 2,
+      "durationMs": 0,
+      "score": 1
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
@@ -10,6 +10,7 @@ import { decideGate, diffRuns, flakyScenarios } from "./diff.ts";
 import { printDiff, printGate, printRun, toJunit, toMarkdown, displayWidth } from "./report.ts";
 import { comparePage, indexPage, modelComparePage, type IndexEntry } from "./static.ts";
 import { loadModels, runModelCompare } from "./model-compare.ts";
+import { fromSnapshot, parseSnapshot, toSnapshot } from "./baseline.ts";
 import type { GateResult, Run, Suite } from "./types.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -109,8 +110,14 @@ async function execute(suite: Suite, store: Store, args: Args, quiet: boolean): 
   store.saveRun(run);
 
   const baselineArg = flagString(args, "baseline") ?? "auto";
+  const baselineFile = flagString(args, "baseline-file");
   let baseline: Run | null = null;
-  if (baselineArg !== "none") {
+  if (baselineFile) {
+    // 跨运行门禁：基线来自提交在仓库里的快照，而不是本地库。
+    const raw: unknown = JSON.parse(readFileSync(resolve(ROOT, baselineFile), "utf8"));
+    baseline = fromSnapshot(parseSnapshot(raw));
+    if (!quiet) console.log(`  基线来自文件 ${baselineFile}（${baseline.version}，${baseline.results.length} 个场景）`);
+  } else if (baselineArg !== "none") {
     baseline = baselineArg === "auto" ? store.getBaseline(suite.id) : store.getRun(baselineArg);
     if (baselineArg !== "auto" && !baseline) console.log(`  ! 找不到基线运行 ${baselineArg}，按无基线处理`);
     if (baseline && baseline.id === run.id) baseline = null;
@@ -169,8 +176,41 @@ function cmdBaseline(args: Args): number {
   const store = openStore();
   const suite = resolveSuite(args);
   const sub = args.positionals[0] ?? "set";
+
+  if (sub === "export") {
+    const runArg = flagString(args, "run") ?? "latest";
+    const run = runArg === "latest" ? store.latestRun(suite.id) : store.getRun(runArg);
+    if (!run) {
+      console.error(`找不到运行 ${runArg}`);
+      return 2;
+    }
+    const out = flagString(args, "out") ?? `baselines/${suite.id}.json`;
+    mkdirSync(resolve(ROOT, out, ".."), { recursive: true });
+    writeFileSync(resolve(ROOT, out), `${JSON.stringify(toSnapshot(run), null, 2)}\n`, "utf8");
+    console.log(
+      `✓ 基线快照已导出：${out}（${run.version}，${run.results.length} 个场景，通过率 ${(run.metrics.passRate * 100).toFixed(1)}%）`,
+    );
+    console.log("  把它提交进仓库，CI 就能做「本次 vs 上次发布」的跨运行比较。");
+    return 0;
+  }
+
+  if (sub === "import") {
+    const file = flagString(args, "file");
+    if (!file) {
+      console.error("用法：baseline import --file baselines/refund.json");
+      return 2;
+    }
+    const raw: unknown = JSON.parse(readFileSync(resolve(ROOT, file), "utf8"));
+    const snapshot = parseSnapshot(raw);
+    const run = fromSnapshot(snapshot);
+    store.saveRun(run);
+    store.setBaseline(snapshot.suiteId, run.id);
+    console.log(`✓ 已导入基线 ${snapshot.suiteId} @ ${snapshot.version}（${snapshot.scenarios.length} 个场景）`);
+    return 0;
+  }
+
   if (sub !== "set") {
-    console.error("用法：baseline set --suite <id> [--run <runId|latest>]");
+    console.error("用法：baseline set|export|import ...");
     return 2;
   }
   const runArg = flagString(args, "run") ?? "latest";
@@ -540,10 +580,13 @@ agent-regress —— Agent 回归测试平台
 
 用法：
   node src/cli.ts run [--suite refund] [--version v2] [--label "修复后"] [--simulator scripted|llm]
-                      [--baseline auto|none|<runId>] [--update-baseline]
+                      [--baseline auto|none|<runId>] [--baseline-file baselines/refund.json]
+                      [--update-baseline]
                       [--junit reports/junit.xml] [--md reports/latest.md]
                       [--json] [--no-gate]
   node src/cli.ts baseline set [--suite refund] [--run latest|<runId>]
+  node src/cli.ts baseline export [--suite refund] [--run latest|<runId>] [--out baselines/refund.json]
+  node src/cli.ts baseline import --file baselines/refund.json
   node src/cli.ts status [--suite refund]
   node src/cli.ts demo [--suite refund]
   node src/cli.ts serve [--port 4600]

@@ -220,6 +220,23 @@ node src/cli.ts serve --port 4600
 
 退出码：`0` 通过/警告　`1` 门禁阻断　`2` 配置或用法错误。
 
+### 6.1 跨运行基线：让门禁真正挡住东西
+
+默认基线存在本地 SQLite 里，而 CI 每次都是干净环境——**那样"门禁"就退化成同一次 job 内部自洽**。
+
+把基线快照提交进仓库，才能比"这次提交 vs 上次发布"：
+
+```bash
+# 发布时固化一次基线（产物只有状态与指标，不含对话明细，可 review）
+node src/cli.ts baseline export --suite refund --run latest
+# → baselines/refund.json
+
+# CI 里用它比较；有回归则退出码 1
+node src/cli.ts run --suite refund --baseline-file baselines/refund.json
+```
+
+`.github/workflows/ci.yml` 走的就是这条路：基线来自仓库文件，不是本 job 现造的。快照结构见 `src/baseline.ts`。
+
 ## 七、CI 集成
 
 ```yaml

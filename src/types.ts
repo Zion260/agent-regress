@@ -215,3 +215,20 @@ export interface GateResult {
   reasons: string[];
   diff: DiffReport | null;
 }
+
+/** 可提交进仓库的基线快照：只保留比较需要的字段，不含对话明细。 */
+export interface BaselineSnapshot {
+  suiteId: string;
+  version: string;
+  runId: string;
+  createdAt: string;
+  metrics: RunMetrics;
+  scenarios: {
+    scenarioId: string;
+    scenarioName: string;
+    status: ScenarioStatus;
+    turns: number;
+    durationMs: number;
+    score: number;
+  }[];
+}
