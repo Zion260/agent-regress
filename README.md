@@ -1,7 +1,18 @@
 # agent-regress · Agent 回归测试平台
 
+[![ci](https://github.com/Zion260/agent-regress/actions/workflows/ci.yml/badge.svg)](https://github.com/Zion260/agent-regress/actions/workflows/ci.yml)
+[![pages](https://github.com/Zion260/agent-regress/actions/workflows/pages.yml/badge.svg)](https://github.com/Zion260/agent-regress/actions/workflows/pages.yml)
+![node](https://img.shields.io/badge/node-%E2%89%A524-brightgreen)
+
 > 以**基线 + 差异 + 门禁**为核心的 Agent CI 质量闸。
 > 基于 [LangWatch](https://github.com/langwatch/langwatch) 的 Scenario 测试理念二次开发，不 fork 其代码，只取其"多轮模拟对话 + 评判"的产品内核，补上它没有做成产品的那一环：**版本回归**。
+
+**🔗 线上演示：<https://zion260.github.io/agent-regress/>**
+数据不是截图，是每次 push 后由 GitHub Actions 现场跑出来的。
+
+![一次被门禁拦下的回归](docs/screenshot-regression.png)
+
+<p align="center"><sub>v1 → v2：两条场景由通过变失败，门禁 BLOCK，并点名 over-promise / confirm-before-refund</sub></p>
 
 ```bash
 npm run demo     # 一次跑完：v1 建基线 → v2 检出回归 → 门禁阻断
@@ -73,6 +84,8 @@ npm run serve     # http://localhost:4600
 - `/` 概览：每个套件的最近通过率、趋势、基线
 - `/runs/:id` 运行详情：逐场景判定 + 完整对话（含工具调用、单轮时延）
 - `/diff?current=…&baseline=…` 基线对比：回归 / 修复 / 新增 / 移除 + 指标漂移
+
+![回归总览](docs/screenshot-home.png)
 
 不想起服务时，可以直接导出单文件报告（自带样式，双击即看）：
 
@@ -258,6 +271,10 @@ jobs:
 ```
 
 门禁失败时任务直接红，JUnit 报告会把每个失败场景显示成一条失败用例。
+
+![CI 全绿](docs/screenshot-ci.png)
+
+上面这张是仓库里的真实运行记录：`ci` 跑单测 + 跨运行基线门禁，`pages` 建站部署，六次运行全绿。
 
 ## 八、真实 LLM Agent 与模型配置
 
