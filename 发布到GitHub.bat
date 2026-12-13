@@ -40,7 +40,10 @@ if errorlevel 1 (
     echo [失败] 推送没成功。常见原因：
     echo   1^) Token 过期或权限不足（需要 repo 权限）
     echo   2^) 仓库不是空的（建仓时勾了 README）
-    echo   3^) 网络/代理问题
+    echo   3^) 网络/代理问题（先开代理软件再试）
+    echo   4^) 报 schannel / AcquireCredentialsHandle 错误时，在本目录执行：
+    echo        git config http.sslBackend openssl
+    echo      然后重新运行本脚本。
     echo.
     pause
     exit /b 1
