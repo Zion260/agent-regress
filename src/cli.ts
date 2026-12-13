@@ -78,7 +78,10 @@ interface ExecOutcome {
 }
 
 async function execute(suite: Suite, store: Store, args: Args, quiet: boolean): Promise<ExecOutcome> {
-  const version = versionOf(args, suite);
+  // --label 只改展示用的版本名，不影响传给被测 Agent 的 params.version。
+  // 用途：同一个 Agent 版本跑两次，用不同标签区分"修复前/修复后"。
+  const label = flagString(args, "label");
+  const version = label ?? versionOf(args, suite);
   const simulator = flagString(args, "simulator") === "llm" ? "llm" : "scripted";
   // --version 覆盖套件里声明的 target.params.version。
   const effective = withVersion(suite, flagString(args, "version"));
@@ -335,14 +338,21 @@ async function cmdCompare(args: Args): Promise<number> {
   const bArg = flagString(args, "b");
   const aArg = flagString(args, "a");
 
-  const runB = bArg ? store.getRun(bArg) : store.latestRun(suite.id);
+  // a / b 既可以是 runId，也可以是版本标签（如 v1 / v2）。
+  const resolveRun = (arg: string | undefined, fallback: Run | null): Run | null => {
+    if (!arg) return fallback;
+    return store.getRun(arg) ?? store.latestRunOfVersion(suite.id, arg);
+  };
+
+  const runB = resolveRun(bArg, store.latestRun(suite.id));
   if (!runB) {
     console.error("没有可对比的运行记录");
     return 2;
   }
-  const runA = aArg
-    ? store.getRun(aArg)
-    : (store.getBaseline(suite.id) ?? store.latestRun(suite.id, runB.createdAt));
+  const runA = resolveRun(
+    aArg,
+    store.getBaseline(suite.id) ?? store.latestRun(suite.id, runB.createdAt),
+  );
   if (!runA) {
     console.error("找不到作为 A 的运行（先跑一次并 --update-baseline）");
     return 2;
@@ -360,6 +370,8 @@ async function cmdCompare(args: Args): Promise<number> {
   mkdirSync(resolve(ROOT, out, ".."), { recursive: true });
   writeFileSync(resolve(ROOT, out), comparePage(runA, runB, diff, gate), "utf8");
   console.log(`✓ 对比页已写入 ${out}\n`);
+  // 只出报告、不参与门禁时返回 0，避免 CI 里"导出证据"这一步把流水线搞红。
+  if (args.flags.has("no-gate")) return 0;
   return gate.decision === "block" ? 1 : 0;
 }
 
@@ -527,7 +539,7 @@ function usage(): void {
 agent-regress —— Agent 回归测试平台
 
 用法：
-  node src/cli.ts run [--suite refund] [--version v2] [--simulator scripted|llm]
+  node src/cli.ts run [--suite refund] [--version v2] [--label "修复后"] [--simulator scripted|llm]
                       [--baseline auto|none|<runId>] [--update-baseline]
                       [--junit reports/junit.xml] [--md reports/latest.md]
                       [--json] [--no-gate]

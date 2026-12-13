@@ -24,10 +24,22 @@ jobs:
         with:
           node-version: "24"
 
-      - name: 跑确定性套件（无需任何密钥）
+      # 无密钥也能跑：脚本套件是确定性的。
+      # demo = v1 建基线 → v2 注入回归 → 门禁 BLOCK
+      - name: 跑确定性套件（v2 会被门禁拦下）
         run: npm run demo
 
+      # 把被拦下的那次对比单独导出，给站点留一份"证据"
+      - name: 导出回归对比页
+        run: node src/cli.ts compare --suite refund --a v1 --b v2 --out reports/demo-regression.html --no-gate
+
+      # 再跑一次"修复后"的版本，让站点以绿色收尾，历史里保留红色证据
+      - name: 模拟修复后的运行
+        run: node src/cli.ts run --suite refund --version v1 --label v3-修复后 --baseline auto --update-baseline --no-gate
+
       - name: 生成静态站点
+        env:
+          REGRESS_SITE_DEMO: "1"
         run: node src/cli.ts report
 
       - uses: actions/upload-pages-artifact@v3

@@ -84,6 +84,17 @@ export interface IndexEntry {
 
 /** 全站汇总页：每个套件一张卡，链到各自详情。 */
 export function renderIndex(entries: IndexEntry[]): string {
+  const demo = process.env.REGRESS_SITE_DEMO === "1";
+  const banner = demo
+    ? `<div class="card" style="margin-bottom:20px;border-color:#3b4a63">
+        <div class="row"><h3 style="margin:0">这是演示站点</h3><span class="pill neutral">CI 现场生成</span></div>
+        <p class="muted" style="margin:10px 0 0;line-height:1.8">
+          数据不是截图，是每次 push 后由 GitHub Actions 现场跑出来的。<br>
+          下面的套件当前都是绿色；历史里还留着一次<b>被门禁拦下的回归</b>（refund 的 v2 版本），
+          <a href="demo-regression.html">点这里看当时的 diff</a>。
+        </p>
+      </div>`
+    : "";
   const cards = entries
     .map((e) => {
       const decisionClass = e.decision === "block" ? "failed" : e.decision === "warn" ? "error" : "passed";
@@ -104,7 +115,7 @@ export function renderIndex(entries: IndexEntry[]): string {
     })
     .join("");
 
-  return `<h1>回归总览</h1>
+  return `${banner}<h1>回归总览</h1>
     <p class="sub">所有套件的最近一次运行与门禁结论。点标题看单套件详情（含逐场景对话与判定）。</p>
     <div class="grid">${cards || `<div class="card muted">还没有运行记录</div>`}</div>`;
 }

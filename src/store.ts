@@ -53,14 +53,21 @@ export class Store {
     return row ? (JSON.parse(row.payload) as Run) : null;
   }
 
-  latestRun(suiteId: string, before?: string): Run | null {
-    const row = before
+  latestRun(suiteId: string, before?: string): Run | null {    const row = before
       ? (this.#db
           .prepare("SELECT payload FROM runs WHERE suite_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT 1")
           .get(suiteId, before) as { payload: string } | undefined)
       : (this.#db
           .prepare("SELECT payload FROM runs WHERE suite_id = ? ORDER BY created_at DESC LIMIT 1")
           .get(suiteId) as { payload: string } | undefined);
+    return row ? (JSON.parse(row.payload) as Run) : null;
+  }
+
+  /** 按版本标签取最近一次运行（compare 命令支持传版本名而不是 runId）。 */
+  latestRunOfVersion(suiteId: string, version: string): Run | null {
+    const row = this.#db
+      .prepare("SELECT payload FROM runs WHERE suite_id = ? AND version = ? ORDER BY created_at DESC LIMIT 1")
+      .get(suiteId, version) as { payload: string } | undefined;
     return row ? (JSON.parse(row.payload) as Run) : null;
   }
 
