@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # 30 个单测：判定、基线对比、flaky、门禁、假模型工具循环
+      - name: 单测
+        run: npm test
+
+      # 再跑一次确定性套件，确认 CLI 端到端可用（不带门禁，避免示例回归把 CI 弄红）
+      - name: 端到端冒烟
+        run: node src/cli.ts run --suite refund --version ci --no-gate

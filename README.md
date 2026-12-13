@@ -50,6 +50,18 @@ npm run demo
 ```
 
 > 时延具体数值随机器浮动。
+
+### 关于演示站点上的套件数量
+
+公开站点 <https://zion260.github.io/agent-regress/> 只显示 `refund` 一个套件，原因不是另外两个不存在，而是它们**在 CI 里跑不了**：
+
+| 套件 | 场景数 | CI 能跑吗 | 原因 |
+| --- | --- | --- | --- |
+| `refund` | 6 | ✅ | 脚本状态机，零依赖、确定性 |
+| `refund-llm` | 5 | ❌ | 需要 `REGRESS_LLM_API_KEY` |
+| `retrograph` | 10 | ❌ | 需要本机运行的 RetroGraph 服务 |
+
+后两个的真实运行结果记录在 [`docs/RUN-LOG.md`](docs/RUN-LOG.md)（含从 3/5 迭代到 5/5 的完整归因过程），本机跑法见第八、十三节。
 ```
 
 再看板：
