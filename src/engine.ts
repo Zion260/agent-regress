@@ -19,8 +19,14 @@ export interface RunOptions {
   suite: Suite;
   version: string;
   simulator?: "scripted" | "llm";
+  /** 场景之间插入的间隔（毫秒），用来规避厂商的 RPM 限流。 */
+  delayMs?: number;
   onScenarioDone?: (result: ScenarioResult) => void;
   onScenarioStart?: (scenario: Scenario) => void;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function newRunId(): string {
@@ -153,10 +159,11 @@ async function runScenario(
 }
 
 export async function runSuite(options: RunOptions): Promise<Run> {
-  const { suite, version, simulator = "scripted" } = options;
+  const { suite, version, simulator = "scripted", delayMs = 0 } = options;
   const results: ScenarioResult[] = [];
 
-  for (const scenario of suite.scenarios) {
+  for (const [index, scenario] of suite.scenarios.entries()) {
+    if (index > 0 && delayMs > 0) await sleep(delayMs);
     options.onScenarioStart?.(scenario);
     const result = await runScenario(scenario, suite, simulator);
     results.push(result);

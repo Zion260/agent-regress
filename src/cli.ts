@@ -97,6 +97,7 @@ async function execute(suite: Suite, store: Store, args: Args, quiet: boolean): 
     suite: effective,
     version,
     simulator,
+    delayMs: Number(flagString(args, "delay") ?? 0) || 0,
     onScenarioStart: (scenario) => {
       if (!quiet) process.stdout.write(`  · ${scenario.name} … `);
     },
@@ -430,6 +431,7 @@ async function cmdModelCompare(args: Args): Promise<number> {
   const aName = flagString(args, "a") ?? "deepseek";
   const bName = flagString(args, "b") ?? "qwen";
   const repeats = Math.min(5, Math.max(1, Number(flagString(args, "runs") ?? 1) || 1));
+  const delayMs = Math.max(0, Number(flagString(args, "delay") ?? 0) || 0);
 
   const pick = (name: string) => {
     const entry = models[name];
@@ -457,6 +459,7 @@ async function cmdModelCompare(args: Args): Promise<number> {
     a,
     b,
     repeats,
+    delayMs,
     onRun: (modelName, index, run) => {
       store.saveRun(run);
       console.log(

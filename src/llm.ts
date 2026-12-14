@@ -68,6 +68,10 @@ export function modelConfigFromEnv(params: Record<string, string> = {}): ModelCo
 
 const RETRYABLE = new Set([408, 409, 429, 500, 502, 503, 504]);
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function postOnce(
   config: ModelConfig,
   body: Record<string, unknown>,
@@ -102,8 +106,7 @@ export async function chat(
   }
 
   let lastError = "";
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * attempt));
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     let status: number;
     let text: string;
     try {
@@ -112,6 +115,7 @@ export async function chat(
       text = res.text;
     } catch (err) {
       lastError = `请求失败：${(err as Error).message}`;
+      if (attempt < 3) await sleep(1000 * (attempt + 1));
       continue;
     }
     if (status >= 200 && status < 300) {
@@ -119,6 +123,14 @@ export async function chat(
     }
     lastError = `HTTP ${status}：${text.slice(0, 300)}`;
     if (!RETRYABLE.has(status)) break;
+
+    if (attempt < 3) {
+      // 429 通常是厂商的分钟级限流（部分免费账号 RPM 只有个位数），
+      // 按 2s / 6s / 18s 退避；其它可重试错误用短退避。
+      const waitMs = status === 429 ? 2000 * 3 ** attempt : 500 * (attempt + 1);
+      console.error(`  [重试] HTTP ${status}，${Math.round(waitMs / 1000)}s 后重试（${attempt + 1}/3）`);
+      await sleep(waitMs);
+    }
   }
   throw new ModelError(lastError);
 }

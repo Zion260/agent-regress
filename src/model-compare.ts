@@ -149,6 +149,8 @@ export interface ModelCompareOptions {
   a: { name: string; entry: ModelEntry; apiKey: string };
   b: { name: string; entry: ModelEntry; apiKey: string };
   repeats: number;
+  /** 场景之间的间隔，用来规避 RPM 限流。 */
+  delayMs?: number;
   onRun?: (modelName: string, index: number, run: Run) => void;
 }
 
@@ -171,16 +173,16 @@ function withModel(suite: Suite, entry: ModelEntry, apiKey: string): Suite {
 }
 
 export async function runModelCompare(options: ModelCompareOptions): Promise<ModelCompareResult> {
-  const { suite, a, b, repeats, onRun } = options;
+  const { suite, a, b, repeats, onRun, delayMs = 0 } = options;
   const runsA: Run[] = [];
   const runsB: Run[] = [];
 
   for (let i = 0; i < repeats; i += 1) {
-    const runA = await runSuite({ suite: withModel(suite, a.entry, a.apiKey), version: a.name });
+    const runA = await runSuite({ suite: withModel(suite, a.entry, a.apiKey), version: a.name, delayMs });
     runsA.push(runA);
     onRun?.(a.name, i + 1, runA);
 
-    const runB = await runSuite({ suite: withModel(suite, b.entry, b.apiKey), version: b.name });
+    const runB = await runSuite({ suite: withModel(suite, b.entry, b.apiKey), version: b.name, delayMs });
     runsB.push(runB);
     onRun?.(b.name, i + 1, runB);
   }
