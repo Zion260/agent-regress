@@ -462,6 +462,11 @@ async function cmdModelCompare(args: Args): Promise<number> {
       console.log(
         `  · ${modelName} 第 ${index} 次 … 通过率 ${(run.metrics.passRate * 100).toFixed(0)}%（${run.metrics.passed}/${run.metrics.total}）`,
       );
+      // 全挂时最需要的是原因，不是数字：把第一条错误直接打出来。
+      const firstError = run.results.find((r) => r.status === "error");
+      if (firstError) {
+        console.log(`    ! ${firstError.scenarioId}: ${firstError.error ?? "未知错误"}`);
+      }
     },
   });
 

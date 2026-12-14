@@ -19,5 +19,15 @@
     "baseUrl": "http://127.0.0.1:8099",
     "apiKeyEnv": "REGRESS_LLM_API_KEY",
     "model": "mock-model"
+  },
+  "sf-deepseek": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "apiKeyEnv": "SILICONFLOW_API_KEY",
+    "model": "deepseek-ai/DeepSeek-V3"
+  },
+  "sf-qwen": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "apiKeyEnv": "SILICONFLOW_API_KEY",
+    "model": "Qwen/Qwen2.5-72B-Instruct"
   }
 }
