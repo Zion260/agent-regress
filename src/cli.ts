@@ -485,6 +485,16 @@ async function cmdModelCompare(args: Args): Promise<number> {
       `　｜　P95 时延　A ${result.a.p95TurnLatencyMs}ms　B ${result.b.p95TurnLatencyMs}ms`,
   );
 
+  // 调用失败 ≠ 能力更差：有未完成场景时，先把话说在前面。
+  for (const side of [result.a, result.b]) {
+    if (side.errored > 0) {
+      console.log(
+        `\n⚠ ${side.name} 有 ${side.errored} 个场景未能完成（见上方错误）。` +
+          `本轮 ${side.name} 的通过率不代表能力，结论不可用。`,
+      );
+    }
+  }
+
   const out = flagString(args, "out") ?? `reports/model-compare-${a.name}-vs-${b.name}.html`;
   mkdirSync(resolve(ROOT, out, ".."), { recursive: true });
   writeFileSync(

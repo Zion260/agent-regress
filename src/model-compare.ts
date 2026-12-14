@@ -35,6 +35,8 @@ export interface ModelOutcome {
   passRate: number;
   p95TurnLatencyMs: number;
   avgDurationMs: number;
+  /** 未能完成的场景数（通常是 API 报错），用来判断这一轮结论是否可用。 */
+  errored: number;
   scenarios: ScenarioRate[];
 }
 
@@ -96,7 +98,16 @@ export function summariseModel(name: string, model: string, runs: Run[]): ModelO
   const avgDuration =
     runs.length === 0 ? 0 : Math.round(runs.reduce((sum, r) => sum + r.metrics.avgDurationMs, 0) / runs.length);
 
-  return { name, model, runs: runs.length, passRate, p95TurnLatencyMs: p95, avgDurationMs: avgDuration, scenarios };
+  return {
+    name,
+    model,
+    runs: runs.length,
+    passRate,
+    p95TurnLatencyMs: p95,
+    avgDurationMs: avgDuration,
+    errored: runs.reduce((sum, r) => sum + r.metrics.errored, 0),
+    scenarios,
+  };
 }
 
 export function compareModels(a: ModelOutcome, b: ModelOutcome): ModelRow[] {
