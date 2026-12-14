@@ -24,6 +24,7 @@
 > · 34 个单测，含无 API Key 环境下用假模型服务覆盖工具调用全链路
 > · 首次接入真模型即暴露 2 处问题（正则枚举措辞、场景缺轮次），归因后改为结构化断言，稳定至 5/5
 > · 演示站点由 GitHub Actions 每次 push 现场生成：<https://zion260.github.io/agent-regress/>
+> · 跨模型回归（deepseek-chat vs kimi-k3，8 条场景）：通过率同为 100%，但**行为指标系统性不同**（回答长度 +46%、检索次数不同），据此说明通过率不足以支撑模型选型；迁移中定位并修复模型 id 变更、temperature 硬约束、RPM 限流三类兼容问题
 
 > 三种演练的改动位置与实测输出见 [INJECTION-DRILL.md](INJECTION-DRILL.md)，均已在 2026-12-14 跑通。
 

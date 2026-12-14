@@ -487,6 +487,12 @@ async function cmdModelCompare(args: Args): Promise<number> {
     `\n平均通过率　A ${(result.a.passRate * 100).toFixed(1)}%　B ${(result.b.passRate * 100).toFixed(1)}%` +
       `　｜　P95 时延　A ${result.a.p95TurnLatencyMs}ms　B ${result.b.p95TurnLatencyMs}ms`,
   );
+  console.log(
+    `行为指标　平均轮次 A ${result.a.avgTurns} / B ${result.b.avgTurns}` +
+      `　｜　工具调用 A ${result.a.avgToolCalls} / B ${result.b.avgToolCalls}` +
+      `　｜　回答字数 A ${result.a.avgAnswerChars} / B ${result.b.avgAnswerChars}` +
+      `${result.a.avgAnswerChars > 0 ? `（${result.b.avgAnswerChars >= result.a.avgAnswerChars ? "+" : ""}${Math.round(((result.b.avgAnswerChars - result.a.avgAnswerChars) / result.a.avgAnswerChars) * 100)}%）` : ""}`,
+  );
 
   // 调用失败 ≠ 能力更差：有未完成场景时，先把话说在前面。
   for (const side of [result.a, result.b]) {
@@ -520,6 +526,9 @@ async function cmdModelCompare(args: Args): Promise<number> {
         passRate: result.a.passRate,
         p95: result.a.p95TurnLatencyMs,
         avgDuration: result.a.avgDurationMs,
+        avgTurns: result.a.avgTurns,
+        avgToolCalls: result.a.avgToolCalls,
+        avgAnswerChars: result.a.avgAnswerChars,
       },
       b: {
         name: b.name,
@@ -528,6 +537,9 @@ async function cmdModelCompare(args: Args): Promise<number> {
         passRate: result.b.passRate,
         p95: result.b.p95TurnLatencyMs,
         avgDuration: result.b.avgDurationMs,
+        avgTurns: result.b.avgTurns,
+        avgToolCalls: result.b.avgToolCalls,
+        avgAnswerChars: result.b.avgAnswerChars,
       },
       rows: result.rows,
     }),

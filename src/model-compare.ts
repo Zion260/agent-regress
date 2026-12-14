@@ -44,6 +44,12 @@ export interface ModelOutcome {
   avgDurationMs: number;
   /** 未能完成的场景数（通常是 API 报错），用来判断这一轮结论是否可用。 */
   errored: number;
+  /** 行为指标：通过率相同也可能行为不同，这三项用来看差异。 */
+  avgTurns: number;
+  /** 每个场景平均调用多少次工具。 */
+  avgToolCalls: number;
+  /** 每个场景平均回复多少字。 */
+  avgAnswerChars: number;
   scenarios: ScenarioRate[];
 }
 
@@ -111,6 +117,21 @@ export function summariseModel(name: string, model: string, runs: Run[]): ModelO
   const avgDuration =
     runs.length === 0 ? 0 : Math.round(runs.reduce((sum, r) => sum + r.metrics.avgDurationMs, 0) / runs.length);
 
+  const avgTurnsForAll =
+    runs.length === 0 ? 0 : runs.reduce((sum, r) => sum + r.metrics.avgTurns, 0) / runs.length;
+  let scenarioCount = 0;
+  let toolCalls = 0;
+  let answerChars = 0;
+  for (const run of runs) {
+    for (const result of run.results) {
+      scenarioCount += 1;
+      for (const entry of result.transcript) {
+        toolCalls += (entry.toolCalls ?? []).length;
+        if (entry.role === "assistant") answerChars += entry.content.length;
+      }
+    }
+  }
+
   return {
     name,
     model,
@@ -119,6 +140,9 @@ export function summariseModel(name: string, model: string, runs: Run[]): ModelO
     p95TurnLatencyMs: p95,
     avgDurationMs: avgDuration,
     errored: runs.reduce((sum, r) => sum + r.metrics.errored, 0),
+    avgTurns: Math.round(avgTurnsForAll * 10) / 10,
+    avgToolCalls: scenarioCount === 0 ? 0 : Math.round((toolCalls / scenarioCount) * 10) / 10,
+    avgAnswerChars: scenarioCount === 0 ? 0 : Math.round(answerChars / scenarioCount),
     scenarios,
   };
 }

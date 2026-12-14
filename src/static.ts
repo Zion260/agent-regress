@@ -138,8 +138,8 @@ export interface ModelCompareRow {
 
 export interface ModelCompareView {
   suiteId: string;
-  a: { name: string; model: string; runs: number; passRate: number; p95: number; avgDuration: number };
-  b: { name: string; model: string; runs: number; passRate: number; p95: number; avgDuration: number };
+  a: { name: string; model: string; runs: number; passRate: number; p95: number; avgDuration: number; avgTurns: number; avgToolCalls: number; avgAnswerChars: number };
+  b: { name: string; model: string; runs: number; passRate: number; p95: number; avgDuration: number; avgTurns: number; avgToolCalls: number; avgAnswerChars: number };
   rows: ModelCompareRow[];
 }
 
@@ -180,6 +180,9 @@ export function renderModelCompare(view: ModelCompareView): string {
         <thead><tr><th>指标</th><th class="num">A ${escapeHtml(view.a.name)}</th><th class="num">B ${escapeHtml(view.b.name)}</th><th class="num">变化</th></tr></thead>
         <tbody>
           ${stat("平均通过率", Math.round(view.a.passRate * 100), Math.round(view.b.passRate * 100), "%")}
+          ${stat("平均轮次", view.a.avgTurns, view.b.avgTurns)}
+          ${stat("平均工具调用", view.a.avgToolCalls, view.b.avgToolCalls)}
+          ${stat("平均回答字数", view.a.avgAnswerChars, view.b.avgAnswerChars)}
           ${stat("P95 单轮时延", view.a.p95, view.b.p95, "ms")}
           ${stat("平均场景耗时", view.a.avgDuration, view.b.avgDuration, "ms")}
         </tbody>
