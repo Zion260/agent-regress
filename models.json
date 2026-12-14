@@ -13,7 +13,12 @@
   "moonshot": {
     "baseUrl": "https://api.moonshot.cn/v1",
     "apiKeyEnv": "MOONSHOT_API_KEY",
-    "model": "moonshot-v1-32k"
+    "model": "kimi-k3"
+  },
+  "kimi-pro": {
+    "baseUrl": "https://api.moonshot.cn/v1",
+    "apiKeyEnv": "MOONSHOT_API_KEY",
+    "model": "kimi-k3.1-pro"
   },
   "mock": {
     "baseUrl": "http://127.0.0.1:8099",
