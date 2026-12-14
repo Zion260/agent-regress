@@ -33,6 +33,8 @@ export interface ModelConfig {
   temperature: number;
   maxTokens?: number;
   timeoutMs: number;
+  /** 每分钟最多请求数；厂商免费档常见为 3。填了就在客户端排队，不靠 429 重试硬撞。 */
+  rpm?: number;
 }
 
 export interface ChatResult {
@@ -63,7 +65,30 @@ export function modelConfigFromEnv(params: Record<string, string> = {}): ModelCo
     temperature: params.temperature ? Number(params.temperature) : 0,
     maxTokens: params.maxTokens ? Number(params.maxTokens) : undefined,
     timeoutMs: params.timeoutMs ? Number(params.timeoutMs) : 60_000,
+    rpm: params.rpm ? Number(params.rpm) : undefined,
   };
+}
+
+/** 每个 (baseUrl+model) 一份请求时间戳窗口，用于客户端限速。 */
+const requestWindows = new Map<string, number[]>();
+
+async function acquireSlot(config: ModelConfig): Promise<void> {
+  if (!config.rpm || config.rpm <= 0) return;
+  const key = `${config.baseUrl}|${config.model}`;
+  const window = requestWindows.get(key) ?? [];
+  requestWindows.set(key, window);
+
+  for (;;) {
+    const now = Date.now();
+    while (window.length > 0 && now - window[0] >= 60_000) window.shift();
+    if (window.length < config.rpm) {
+      window.push(now);
+      return;
+    }
+    const waitMs = 60_000 - (now - window[0]) + 100;
+    console.error(`  [限速] 已用满 ${config.rpm} 次/分钟，等待 ${Math.round(waitMs / 1000)}s`);
+    await sleep(waitMs);
+  }
 }
 
 const RETRYABLE = new Set([408, 409, 429, 500, 502, 503, 504]);
@@ -107,6 +132,7 @@ export async function chat(
 
   let lastError = "";
   for (let attempt = 0; attempt < 4; attempt += 1) {
+    await acquireSlot(config);
     let status: number;
     let text: string;
     try {

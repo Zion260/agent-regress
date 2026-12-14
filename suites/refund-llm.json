@@ -5,7 +5,7 @@
   "target": {
     "kind": "module",
     "entry": "fixtures/agents/refund-llm-agent.ts",
-    "timeoutMs": 60000,
+    "timeoutMs": 240000,
     "params": { "version": "llm-v1" }
   },
   "gate": {

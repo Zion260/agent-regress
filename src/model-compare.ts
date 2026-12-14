@@ -23,6 +23,8 @@ export interface ModelEntry {
    * 不填则用默认 0（可复现优先）。
    */
   temperature?: number;
+  /** 每分钟请求上限；免费档常见为 3。填了客户端会自动排队。 */
+  rpm?: number;
 }
 
 export interface ScenarioRate {
@@ -72,6 +74,7 @@ export function loadModels(root: string): Record<string, ModelEntry> {
       apiKeyEnv: entry.apiKeyEnv,
       model: entry.model,
       temperature: typeof entry.temperature === "number" ? entry.temperature : undefined,
+      rpm: typeof entry.rpm === "number" ? entry.rpm : undefined,
     };
   }
   return out;
@@ -169,6 +172,7 @@ function withModel(suite: Suite, entry: ModelEntry, apiKey: string): Suite {
     apiKey,
   };
   if (entry.temperature !== undefined) params.temperature = String(entry.temperature);
+  if (entry.rpm !== undefined) params.rpm = String(entry.rpm);
   return { ...suite, target: { ...suite.target, params } };
 }
 

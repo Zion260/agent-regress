@@ -14,13 +14,15 @@
     "baseUrl": "https://api.moonshot.cn/v1",
     "apiKeyEnv": "MOONSHOT_API_KEY",
     "model": "kimi-k3",
-    "temperature": 1
+    "temperature": 1,
+    "rpm": 3
   },
   "kimi-pro": {
     "baseUrl": "https://api.moonshot.cn/v1",
     "apiKeyEnv": "MOONSHOT_API_KEY",
     "model": "kimi-k3.1-pro",
-    "temperature": 1
+    "temperature": 1,
+    "rpm": 3
   },
   "mock": {
     "baseUrl": "http://127.0.0.1:8099",
