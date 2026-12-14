@@ -498,6 +498,15 @@ async function cmdModelCompare(args: Args): Promise<number> {
     }
   }
 
+  // 限流排队的时间会被算进单轮时延，此时时延不可比。
+  const limited = [a, b].filter((m) => typeof m.entry.rpm === "number" && m.entry.rpm > 0);
+  if (limited.length > 0) {
+    console.log(
+      `\n注：${limited.map((m) => m.name).join("、")} 配置了 RPM 限速，其 P95 时延包含排队等待，` +
+        `不可与另一侧直接比较。`,
+    );
+  }
+
   const out = flagString(args, "out") ?? `reports/model-compare-${a.name}-vs-${b.name}.html`;
   mkdirSync(resolve(ROOT, out, ".."), { recursive: true });
   writeFileSync(
