@@ -18,6 +18,11 @@ export interface ModelEntry {
   baseUrl: string;
   apiKeyEnv: string;
   model: string;
+  /**
+   * 部分厂商对温度有硬约束（如 Kimi k3 只接受 1）。
+   * 不填则用默认 0（可复现优先）。
+   */
+  temperature?: number;
 }
 
 export interface ScenarioRate {
@@ -62,7 +67,12 @@ export function loadModels(root: string): Record<string, ModelEntry> {
     if (name.startsWith("_")) continue;
     const entry = value as Partial<ModelEntry>;
     if (!entry.baseUrl || !entry.apiKeyEnv || !entry.model) continue;
-    out[name] = { baseUrl: entry.baseUrl, apiKeyEnv: entry.apiKeyEnv, model: entry.model };
+    out[name] = {
+      baseUrl: entry.baseUrl,
+      apiKeyEnv: entry.apiKeyEnv,
+      model: entry.model,
+      temperature: typeof entry.temperature === "number" ? entry.temperature : undefined,
+    };
   }
   return out;
 }
@@ -148,15 +158,16 @@ export interface ModelCompareResult {
   rows: ModelRow[];
 }
 
-/** 给套件注入模型参数：模型名、端点、密钥逐次覆盖环境变量。 */
+/** 给套件注入模型参数：模型名、端点、密钥、温度逐次覆盖环境变量。 */
 function withModel(suite: Suite, entry: ModelEntry, apiKey: string): Suite {
-  return {
-    ...suite,
-    target: {
-      ...suite.target,
-      params: { ...(suite.target.params ?? {}), model: entry.model, baseUrl: entry.baseUrl, apiKey },
-    },
+  const params: Record<string, string> = {
+    ...(suite.target.params ?? {}),
+    model: entry.model,
+    baseUrl: entry.baseUrl,
+    apiKey,
   };
+  if (entry.temperature !== undefined) params.temperature = String(entry.temperature);
+  return { ...suite, target: { ...suite.target, params } };
 }
 
 export async function runModelCompare(options: ModelCompareOptions): Promise<ModelCompareResult> {
